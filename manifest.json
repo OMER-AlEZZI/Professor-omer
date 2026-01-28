@@ -1,0 +1,29 @@
+
+{
+  "short_name": "Prof: Omer",
+  "name": "Professor: omer AI الأكاديمي",
+  "description": "نظام البروفيسور عمر المتطور لتحليل المناهج وحل الأسئلة ببروتوكول التدقيق الخماسي.",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1154/1154444.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/1154/1154444.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#4338ca",
+  "background_color": "#ffffff",
+  "dir": "rtl",
+  "lang": "ar",
+  "categories": ["education", "productivity"]
+}
