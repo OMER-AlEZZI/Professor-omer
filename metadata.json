@@ -1,0 +1,8 @@
+{
+  "name": "Professor: omer AI",
+  "description": "نظام البروفيسور عمر المتطور لتحليل المناهج الدراسية وحل الأسئلة بدقة فائقة باستخدام تقنيات المراجعة الحرفية.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ]
+}
