@@ -35,7 +35,6 @@
             background: #cbd5e1;
             border-radius: 10px;
         }
-        /* منع سحب الصفحة للأسفل في المتصفح */
         html, body {
             overscroll-behavior-y: contain;
             height: 100%;
@@ -56,9 +55,21 @@
 <body>
     <div id="root"></div>
     <script>
-      if ('serviceWorker' in navigator) {
+      // تحسين طريقة تسجيل الـ Service Worker لتجنب الأخطاء في بيئة المعاينة
+      if ('serviceWorker' in navigator && window.location.protocol === 'https:') {
         window.addEventListener('load', () => {
-          navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed:', err));
+          // استخدام مسار نسبي صريح
+          const swPath = './sw.js';
+          navigator.serviceWorker.register(swPath)
+            .then(reg => {
+              // التسجيل نجح
+            })
+            .catch(err => {
+              // تجاهل أخطاء الـ Origin في بيئة المعاينة البرمجية
+              if (!window.location.hostname.includes('usercontent.goog')) {
+                console.error('Service Worker registration failed:', err);
+              }
+            });
         });
       }
     </script>

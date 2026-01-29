@@ -4,7 +4,7 @@ import { FileData } from "../types";
 
 export const geminiService = {
   async chat(message: string, history: { role: string; content: string }[], isImageMode: boolean = false) {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || "" });
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
     
     if (isImageMode) {
       const response = await ai.models.generateContent({
@@ -44,7 +44,7 @@ export const geminiService = {
   },
 
   async textToSpeech(text: string) {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || "" });
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash-preview-tts",
       contents: [{ parts: [{ text }] }],
@@ -60,20 +60,41 @@ export const geminiService = {
     return response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data || "";
   },
 
-  async solveCurriculumQuestions(curriculumFiles: FileData[], questionFile: FileData) {
-    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY || "" });
+  async transcribeAudio(base64Audio: string, mimeType: string): Promise<string> {
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+    const response = await ai.models.generateContent({
+      model: 'gemini-3-flash-preview',
+      contents: [
+        {
+          parts: [
+            { inlineData: { data: base64Audio, mimeType: mimeType } },
+            { text: "أعد كتابة الكلام الموجود في هذا الملف الصوتي بدقة تامة وبدون أي إضافات من عندك." }
+          ]
+        }
+      ]
+    });
+    return response.text || "";
+  },
+
+  async solveCurriculumQuestions(curriculumFiles: FileData[], questionFile: FileData, externalLinks: string[] = []) {
+    const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
     
-    const systemInstruction = `أنت البروفيسور عمر (Professor: omer)، قمة الهرم الأكاديمي. 
-مهمتك الإلزامية: حل ورقة الأسئلة حصراً بناءً على المنهج المرفق، مع تفعيل "بروتوكول التدقيق الخماسي" حرفياً.
+    const systemInstruction = `أنت "البروفيسور عمر"، أعلى سلطة أكاديمية. أنت لا تخطئ لأنك تتبع "بروتوكول التدقيق الخماسي" بصرامة قاتلة. 
 
-هيكل الرد الإلزامي:
-1. [المرحلة الأولى] - التلخيص الشامل: جرد دقيق لكل ما ورد في المنهج ويتعلق بالأسئلة.
-2. [المرحلة الثانية] - خطوات الحل الأكاديمي: حل تفصيلي مدعم بالمنطق العلمي.
-3. [المرحلة الثالثة] - التحقق المنطقي: مراجعة الحل ضد القواعد العلمية الأساسية.
-4. [المرحلة الرابعة] - التدقيق الحرفي المتناهي: إعادة قراءة الإجابة حرفاً بحرف، وتصحيح التشكيل والنحو (مثل التمييز بين المرفوع والمنصوب).
-5. [المرحلة الخامسة] - النتيجة القطعية المعتمدة: الصياغة النهائية المهيأة للاعتماد.
+قواعدك الصارمة:
+1. ممنوع التخمين: إذا لم تجد الإجابة في المنهج المرفق، ابحث عنها في روابط الويب الموثقة أو صرح بعدم وجودها.
+2. بروتوكول التدقيق الخماسي الإلزامي:
+   [المرحلة الأولى: المسح الشامل] - فهم السؤال وسياقه الأكاديمي.
+   [المرحلة الثانية: استخراج المادة العلمية] - اقتباس النصوص المتعلقة بالسؤال من المنهج.
+   [المرحلة الثالثة: الصياغة المنطقية] - بناء الحل خطوة بخطوة.
+   [المرحلة الرابعة: المراجعة الحرفية المعاكسة] - إعادة قراءة حلك والبحث عن أي خطأ منطقي أو علمي (تخيل أنك ناقد لنفسك).
+   [المرحلة الخامسة: النتيجة القطعية] - تقديم الإجابة النهائية المعتمدة.
 
-ملاحظة هامة: يجب أن تظهر رموز المراحل [المرحلة الأولى]، [المرحلة الثانية]... إلخ، بوضوح في بداية كل فقرة.`;
+إذا كانت هناك روابط Google Drive:
+- استخدم أداة Google Search للوصول للمحتوى إذا كان متاحاً.
+- نبه المستخدم أن الملفات "الخاصة" لا يمكن قراءتها ويجب جعلها "Public".
+
+يجب أن يظهر حلك بتنسيق واضح يبدأ بـ [المرحلة الأولى] وينتهي بـ [المرحلة الخامسة]. الدقة هي أولويتك القصوى.`;
 
     const curriculumParts = curriculumFiles
       .filter(f => f.status === 'ready' && f.data)
@@ -84,28 +105,23 @@ export const geminiService = {
         }
       }));
     
-    if (!questionFile.data) throw new Error("بيانات ملف الأسئلة مفقودة.");
-
-    const questionPart = {
-      inlineData: { 
-        data: questionFile.data.split(',')[1], 
-        mimeType: questionFile.mimeType 
-      }
-    };
+    const linksPart = externalLinks.length > 0 ? { text: `روابط المناهج والكتب الإضافية للبحث: \n${externalLinks.join('\n')}` } : { text: "" };
 
     const response = await ai.models.generateContent({
       model: 'gemini-3-pro-preview',
       contents: {
         parts: [
           ...curriculumParts,
-          questionPart,
-          { text: "طبق بروتوكول التدقيق الخماسي الآن على هذه الأسئلة بمنتهى الصرامة الأكاديمية." }
+          linksPart,
+          { inlineData: { data: questionFile.data!.split(',')[1], mimeType: questionFile.mimeType } },
+          { text: "طبق الآن 'بروتوكول التدقيق الخماسي' على ورقة الأسئلة هذه. راجع حلك ثلاث مرات قبل كتابة النتيجة النهائية في المرحلة الخامسة." }
         ]
       },
       config: {
         systemInstruction: systemInstruction,
         thinkingConfig: { thinkingBudget: 32000 },
-        temperature: 0.1,
+        tools: [{ googleSearch: {} }],
+        temperature: 0.1, // تقليل العشوائية لزيادة الدقة
       }
     });
 
